@@ -1,0 +1,211 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int              @id @default(autoincrement())
+  email          String           @unique
+  password       String
+  name           String?
+  role           String           @default("student") // student, teacher
+  avatar         String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  messages       Message[]
+  chatModels     ChatUser[]
+  todos          Todo[]
+  pushTokens     PushToken[]
+  Submission     Submission[]
+  Comment        Comment[]
+  Resource       Resource[]
+  ResourceAccess ResourceAccess[]
+}
+
+model PushToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  createdAt DateTime @default(now())
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+}
+
+model Todo {
+  id               Int         @id @default(autoincrement())
+  title            String
+  description      String?
+  priority         String      @default("Medium")
+  selectedTime     DateTime?
+  repeat           String?
+  completed        Boolean     @default(false)
+  createdBy        User        @relation(fields: [createdById], references: [id])
+  createdById      Int
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  notificationTime DateTime?
+  category         String? //Persona, Study
+  reminderId       String?
+  status           String?     @default("Pending") // Pending, Submitted, Graded
+  assignmentId     Int?
+  assignment       Assignment? @relation(fields: [assignmentId], references: [id])
+}
+
+model ChatModel {
+  id          Int          @id @default(autoincrement())
+  chatName    String
+  isGroupChat Boolean      @default(false)
+  description String?
+  users       ChatUser[]
+  messages    Message[]
+  avatar      String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  Assignment  Assignment[]
+  Resource    Resource[]
+}
+
+model ChatUser {
+  id       Int       @id @default(autoincrement())
+  role     String    @default("member") // admin, member, teacher
+  userId   Int
+  chatId   Int
+  user     User      @relation(fields: [userId], references: [id])
+  chat     ChatModel @relation(fields: [chatId], references: [id])
+  joinedAt DateTime  @default(now())
+  active   Boolean   @default(true)
+  leftAt   DateTime?
+  kicked   Boolean   @default(false)
+  kickedAt DateTime?
+
+  @@unique([chatId, userId])
+}
+
+model Message {
+  id          Int        @id @default(autoincrement())
+  content     String
+  sender      User       @relation(fields: [senderId], references: [id])
+  senderId    Int
+  chatModel   ChatModel? @relation(fields: [chatModelId], references: [id])
+  chatModelId Int?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  fileUrl     String?
+  fileType    String?
+  fileName    String?
+  fileSize    Int?
+}
+
+model Assignment {
+  id            Int          @id @default(autoincrement())
+  chatId        Int
+  chat          ChatModel    @relation(fields: [chatId], references: [id])
+  title         String
+  description   String?
+  type          String
+  attachment    String?
+  resourceLinks String[]
+  deadline      DateTime
+  allowResubmit Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  submissions   Submission[]
+  createdBy     Int
+  comments      Comment[]
+  Todo          Todo[]
+}
+
+model Submission {
+  id           Int        @id @default(autoincrement())
+  assignmentId Int
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  userId       Int
+  user         User       @relation(fields: [userId], references: [id])
+  fileUrl      String?
+  fileType     String?
+  text         String?
+  marks        Int?
+  feedback     String?
+  comments     Comment[]
+  submittedAt  DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  status       String     @default("Pending") // Pending Submitted Graded
+
+  @@unique([assignmentId, userId], name: "assignmentId_userId")
+}
+
+model Comment {
+  id           Int         @id @default(autoincrement())
+  submissionId Int
+  submission   Submission  @relation(fields: [submissionId], references: [id])
+  userId       Int
+  user         User        @relation(fields: [userId], references: [id])
+  content      String
+  createdAt    DateTime    @default(now())
+  assignmentId Int?
+  Assignment   Assignment? @relation(fields: [assignmentId], references: [id])
+}
+
+model Routine {
+  id         String       @id
+  intervals  String[]
+  uniqueCode String       @unique
+  updatedAt  DateTime     @updatedAt
+  days       RoutineDay[]
+}
+
+model RoutineDay {
+  id        Int            @id @default(autoincrement())
+  dayIndex  Int
+  routineId String
+  routine   Routine        @relation(fields: [routineId], references: [id])
+  classes   RoutineClass[]
+}
+
+model RoutineClass {
+  id        String     @id
+  title     String
+  time      String
+  canceled  Boolean
+  createdAt DateTime
+  extraData Json
+  dayId     Int
+  day       RoutineDay @relation(fields: [dayId], references: [id])
+}
+
+model Resource {
+  id          Int              @id @default(autoincrement())
+  title       String
+  description String?
+  folderPath  String
+  fileUrl     String
+  fileType    String?
+  fileSize    Int?
+  createdBy   User             @relation(fields: [createdById], references: [id])
+  createdById Int
+  chat        ChatModel        @relation(fields: [chatId], references: [id])
+  chatId      Int
+  createdAt   DateTime         @default(now())
+  accesses    ResourceAccess[]
+}
+
+model ResourceAccess {
+  id         Int      @id @default(autoincrement())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     Int
+  resource   Resource @relation(fields: [resourceId], references: [id])
+  resourceId Int
+  grantedAt  DateTime @default(now())
+
+  @@unique([userId, resourceId])
+}
