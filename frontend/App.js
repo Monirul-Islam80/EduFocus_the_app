@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PaperProvider } from "react-native-paper";
 // import { registerForPushNotificationsAsync } from "./src/utils/NotificationService";
 import { getIp } from "./src/utils/ipaddress";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
@@ -13,7 +13,6 @@ import { setRoutines } from "./src/store/slices/routineSlice";
 
 export default function App() {
   const backendurl = getIp();
-
   // useEffect(() => {
   //   Notifications.setNotificationHandler({
   //     handleNotification: async () => ({

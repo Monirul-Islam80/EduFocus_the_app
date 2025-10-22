@@ -27,6 +27,7 @@
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="edufocus"/>
+        <data android:scheme="exp+edufocus"/>
       </intent-filter>
     </activity>
   </application>

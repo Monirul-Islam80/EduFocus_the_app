@@ -38,6 +38,7 @@ const LoginScreen = ({ navigation }) => {
   // };
 
   const backendurl = getIp();
+
   const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert("Error", "Please fill in all fields");
@@ -51,6 +52,7 @@ const LoginScreen = ({ navigation }) => {
         },
         body: JSON.stringify({ email, password }),
       });
+
       const data = await response.json();
       console.log("Login response:", data);
 
@@ -125,6 +127,7 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: "#fff",
   },
+
   image: {
     width: 200,
     height: 200,

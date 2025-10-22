@@ -26,7 +26,16 @@ exports.getAllUserResources = async (req, res) => {
       foldersMap[r.folderPath].push(r);
     }
 
-    const recentFiles = resources.slice(0, 5);
+    const recentFiles = resources.slice(0, 5).map((r) => ({
+      id: r.id,
+      title: r.title,
+      type: r.fileType,
+      size: r.fileSize ? `${(r.fileSize / (1024 * 1024)).toFixed(1)} MB` : "",
+      date: r.createdAt,
+      url: r.fileUrl,
+      folder: r.folderPath,
+      chat: r.chat,
+    }));
 
     const allFiles = resources.map((r) => ({
       id: r.id,

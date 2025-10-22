@@ -2,7 +2,11 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useAppContext } from "../hooks/useAppContext";
 import { Assignment } from "../types";
-import { API_URL } from "../constants";
+import {
+  API_URL,
+  CLOUDINARY_URL,
+  CLOUDINARY_UPLOAD_PRESET,
+} from "../constants";
 import Spinner from "./ui/Spinner";
 
 const CreateAssignmentModal = ({
@@ -15,8 +19,47 @@ const CreateAssignmentModal = ({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [deadline, setDeadline] = useState("");
+  const [type, setType] = useState("standard");
+  const [attachmentFile, setAttachmentFile] = useState(null);
+  const [resourceLinks, setResourceLinks] = useState([""]);
+  const [allowResubmit, setAllowResubmit] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) {
+      setTitle("");
+      setDescription("");
+      setDeadline("");
+      setType("standard");
+      setAttachmentFile(null);
+      setResourceLinks([""]);
+      setAllowResubmit(false);
+      setError("");
+      setIsLoading(false);
+    }
+  }, [isOpen]);
+
+  const handleLinkChange = (index, value) => {
+    const newLinks = [...resourceLinks];
+    newLinks[index] = value;
+    setResourceLinks(newLinks);
+  };
+
+  const addLink = () => {
+    setResourceLinks([...resourceLinks, ""]);
+  };
+
+  const removeLink = (index) => {
+    const newLinks = resourceLinks.filter((_, i) => i !== index);
+    setResourceLinks(newLinks.length > 0 ? newLinks : [""]);
+  };
+
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setAttachmentFile(e.target.files[0]);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,6 +71,30 @@ const CreateAssignmentModal = ({
     setError("");
 
     try {
+      let attachmentUrl = undefined;
+      if (attachmentFile) {
+        const formData = new FormData();
+        formData.append("file", attachmentFile);
+        formData.append("upload_preset", "edufocus_img");
+
+        const uploadResponse = await fetch(
+          "https://api.cloudinary.com/v1_1/soumiks/image/upload",
+          {
+            method: "POST",
+            body: formData,
+          }
+        );
+
+        if (uploadResponse.ok) {
+          const uploadData = await uploadResponse.json();
+          attachmentUrl = uploadData.secure_url;
+        } else {
+          throw new Error("Attachment upload failed. Please try again.");
+        }
+      }
+
+      const filteredLinks = resourceLinks.filter((link) => link.trim() !== "");
+
       const response = await fetch(`${API_URL}/api/assignment/create`, {
         method: "POST",
         headers: {
@@ -39,7 +106,10 @@ const CreateAssignmentModal = ({
           title,
           description,
           deadline,
-          type: "standard",
+          type,
+          attachment: attachmentUrl,
+          resourceLinks: filteredLinks,
+          allowResubmit,
         }),
       });
 
@@ -52,8 +122,9 @@ const CreateAssignmentModal = ({
         setError(data.error || "Failed to create assignment");
       }
     } catch (err) {
-      setError("An unexpected error occurred.");
-      console.log(err);
+      setError(
+        err instanceof Error ? err.message : "An unexpected error occurred."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -62,11 +133,16 @@ const CreateAssignmentModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md border border-gray-700">
-        <h2 className="text-xl font-bold mb-4">Create New Assignment</h2>
-        {error && <p className="text-red-400 mb-4">{error}</p>}
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+      <div className="bg-gray-800 rounded-lg p-6 w-full max-w-lg border border-gray-700 max-h-[90vh] flex flex-col">
+        <h2 className="text-xl font-bold mb-4 shrink-0">
+          Create New Assignment
+        </h2>
+        {error && <p className="text-red-400 mb-4 shrink-0">{error}</p>}
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4 overflow-y-auto pr-2"
+        >
           <input
             type="text"
             placeholder="Title"
@@ -79,7 +155,7 @@ const CreateAssignmentModal = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            rows={4}
+            rows={3}
           ></textarea>
           <input
             type="datetime-local"
@@ -87,18 +163,112 @@ const CreateAssignmentModal = ({
             onChange={(e) => setDeadline(e.target.value)}
             className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <div className="flex justify-end space-x-2">
+
+          <select
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="standard">Standard</option>
+            <option value="quiz">Quiz</option>
+            <option value="project">Project</option>
+          </select>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-1">
+              Attachment
+            </label>
+            <label
+              htmlFor="attachment-file"
+              className="w-full flex items-center px-4 py-2 bg-gray-700 border border-gray-600 rounded-md cursor-pointer hover:bg-gray-600"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-5 w-5 mr-2 text-gray-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+                />
+              </svg>
+              <span className="text-gray-300 truncate">
+                {attachmentFile ? attachmentFile.name : "Upload a file"}
+              </span>
+            </label>
+            <input
+              id="attachment-file"
+              type="file"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              Resource Links
+            </label>
+            <div className="space-y-2">
+              {resourceLinks.map((link, index) => (
+                <div key={index} className="flex items-center space-x-2">
+                  <input
+                    type="url"
+                    placeholder="https://example.com"
+                    value={link}
+                    onChange={(e) => handleLinkChange(index, e.target.value)}
+                    className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeLink(index)}
+                    className="p-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                  >
+                    &times;
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={addLink}
+              className="mt-2 text-sm text-blue-400 hover:underline"
+            >
+              Add another link
+            </button>
+          </div>
+
+          <div className="flex items-center">
+            <input
+              id="allow-resubmit"
+              type="checkbox"
+              checked={allowResubmit}
+              onChange={(e) => setAllowResubmit(e.target.checked)}
+              className="h-4 w-4 bg-gray-700 border-gray-600 rounded text-blue-500 focus:ring-blue-500"
+            />
+            <label
+              htmlFor="allow-resubmit"
+              className="ml-2 text-sm text-gray-300"
+            >
+              Allow Resubmissions
+            </label>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-4 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-gray-600 rounded-md"
+              className="px-4 py-2 bg-gray-600 rounded-md hover:bg-gray-500 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-4 py-2 bg-blue-600 rounded-md flex items-center"
+              className="px-4 py-2 bg-blue-600 rounded-md flex items-center justify-center min-w-[80px] hover:bg-blue-700 transition disabled:opacity-50"
             >
               {isLoading ? <Spinner /> : "Create"}
             </button>

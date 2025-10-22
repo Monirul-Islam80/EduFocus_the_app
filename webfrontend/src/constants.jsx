@@ -1,7 +1,7 @@
-export const API_URL = "http://localhost:5000"; // Replace with your actual backend URL
+export const API_URL = "http://localhost:5000";
 export const CLOUDINARY_URL =
-  "https://api.cloudinary.com/v1_1/your_cloud_name/image/upload"; // Replace with your Cloudinary URL
-export const CLOUDINARY_UPLOAD_PRESET = "your_upload_preset"; // Replace with your upload preset
+  "https://api.cloudinary.com/v1_1/your_cloud_name/image/upload";
+export const CLOUDINARY_UPLOAD_PRESET = "your_upload_preset";
 
 export const LOGO_URL = "https://picsum.photos/id/237/100/100";
 export const DEFAULT_AVATAR_URL = "https://picsum.photos/id/1005/200/200";

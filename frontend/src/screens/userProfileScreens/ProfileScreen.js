@@ -14,7 +14,7 @@ import * as ImagePicker from "expo-image-picker";
 import default_avatar from "../../../assets/default-avatar.webp";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 const ProfileScreen = () => {
-  const user = useSelector((state) => state.auth.user);
+  const { user } = useSelector((state) => state.auth);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [avatar, setAvatar] = useState(null);

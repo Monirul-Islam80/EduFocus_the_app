@@ -29,6 +29,7 @@ exports.createTodo = async (req, res) => {
       reminderId,
       repeat,
       completed,
+      createdById,
     } = req.body;
 
     if (!title || !createdById) {

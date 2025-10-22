@@ -37,6 +37,7 @@ export default function PdfCreatorScreen() {
         id: Date.now() + Math.random(),
         type: "image",
       }));
+
       setItems((prev) => [...prev, ...assets]);
     }
   };
@@ -85,7 +86,6 @@ export default function PdfCreatorScreen() {
       }
     }
   };
-  const [base64, setBase64] = useState("");
   const generateMergedPdf = async () => {
     if (items.length === 0) {
       Alert.alert("No content selected");
@@ -194,29 +194,6 @@ export default function PdfCreatorScreen() {
       </ScaleDecorator>
     </View>
   );
-  const [pdfBase64, setPdfBase64] = useState("");
-  const htmlContent = `
-  <html>
-    <body style="margin:0;padding:0;overflow:hidden;">
-      <embed width="100%" height="100%" src="data:application/pdf;base64,${pdfBase64}" type="application/pdf" />
-    </body>
-  </html>
-`;
-  useEffect(() => {
-    const fetchPdfBase64 = async () => {
-      if (previewUri) {
-        try {
-          const b64 = await FileSystem.readAsStringAsync(previewUri, {
-            encoding: FileSystem.EncodingType.Base64,
-          });
-          setPdfBase64(b64);
-        } catch (error) {
-          console.error("Error reading PDF as base64:", error);
-        }
-      }
-    };
-    fetchPdfBase64();
-  }, [previewUri]);
 
   return (
     <SafeAreaView style={styles.container}>

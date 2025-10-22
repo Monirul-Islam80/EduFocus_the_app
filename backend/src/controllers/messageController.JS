@@ -18,7 +18,11 @@ exports.sendMessage = async (req, res) => {
     },
   });
 
-  if (match && requester && requester.role === "admin") {
+  if (
+    match &&
+    requester &&
+    (requester.role === "admin" || requester.role === "teacher")
+  ) {
     const [, title, description, priority, deadline] = match.map((m) =>
       m?.trim()
     );
@@ -153,7 +157,11 @@ exports.sendFile = async (req, res) => {
     console.log("====================================");
     console.log(match);
     console.log("====================================");
-    if (match && requester && requester.role === "admin") {
+    if (
+      match &&
+      requester &&
+      (requester.role === "admin" || requester.role === "teacher")
+    ) {
       const folderPath = match[1].trim();
       const description = match[2].trim();
 

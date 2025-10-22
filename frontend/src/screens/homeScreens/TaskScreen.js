@@ -7,6 +7,7 @@ import {
   Image,
   TouchableOpacity,
   ScrollView,
+  RefreshControl,
 } from "react-native";
 import IonIcons from "@expo/vector-icons/Ionicons";
 import {
@@ -29,12 +30,13 @@ import axios from "axios";
 import { getIp } from "../../utils/ipaddress";
 import { loadJSON } from "../../utils/storage";
 import { Swipeable } from "react-native-gesture-handler";
-
 const TaskScreen = () => {
   const backendurl = getIp();
-  const { user } = useSelector((state) => state.auth);
   const navigation = useNavigation();
+
+  const { user } = useSelector((state) => state.auth);
   const { routines } = useSelector((state) => state.routine);
+  const [refreshing, setRefreshing] = useState(false);
   const [taskLoading, setTaskLoading] = useState(true);
   const [tasks, setTasks] = useState([]);
   const [filter, setFilter] = useState("All");
@@ -73,6 +75,7 @@ const TaskScreen = () => {
 
         return acc;
       }, []);
+
       const listFilter = [...new Set(todos.map((t) => t.type).filter(Boolean))];
       const merged = [
         ...new Set(["All", "Low", "Medium", "High", ...(listFilter || [])]),
@@ -116,7 +119,11 @@ const TaskScreen = () => {
       ? true
       : task.priority?.trim() === filter || task.type?.trim() === filter
   );
-
+  const onRefresh = async () => {
+    setRefreshing(true);
+    fetchTasks();
+    setRefreshing(false);
+  };
   const renderHeader = () => (
     <View>
       <View style={styles.titleContainer}>
@@ -245,6 +252,21 @@ const TaskScreen = () => {
               >
                 {item.title}
               </Text>
+              <Text
+                style={[
+                  item.completed && { textDecorationLine: "line-through" },
+                ]}
+              >
+                {item.description}
+              </Text>
+              {item?.selectedDate && (
+                <Text style={styles.taskDue}>
+                  Due:{" "}
+                  {item.selectedTime
+                    ? new Date(item.selectedTime).toLocaleString()
+                    : new Date(item.createdAt).toLocaleString()}
+                </Text>
+              )}
               <Text style={styles.taskLabels}>
                 {item.priority || "Normal"}{" "}
                 {item.repeat ? `| ${item.repeat}` : ""}
@@ -277,10 +299,17 @@ const TaskScreen = () => {
           ListHeaderComponent={renderHeader}
           ListFooterComponent={renderFooter}
           contentContainerStyle={{ padding: 15 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={["#2196F3"]}
+            />
+          }
         />
       ) : (
         <FlatList
-          data={["dummy"]}
+          data={[""]}
           keyExtractor={(item) => item}
           renderItem={() => (
             <CalendarProvider

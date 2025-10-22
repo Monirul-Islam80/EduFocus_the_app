@@ -20,6 +20,9 @@ export default function AiHelpScreen() {
   const [loading, setLoading] = useState(false);
   const backendurl = getIp();
   const sendMessage = async () => {
+    console.log("====================================");
+    console.log(input);
+    console.log("====================================");
     if (!input.trim()) return;
 
     const userMessage = { role: "user", content: input };

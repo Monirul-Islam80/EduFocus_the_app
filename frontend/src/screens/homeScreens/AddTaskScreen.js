@@ -15,7 +15,6 @@ import axios from "axios";
 import { getIp } from "../../utils/ipaddress";
 import { saveJSON, loadJSON } from "../../utils/storage";
 import { scheduleNotification } from "../../utils/NotificationService";
-const TASKS_KEY = "TASKS_V1";
 
 export default function AddTaskScreen({ navigation, route }) {
   const onSaveCallback = route.params?.onSave;
@@ -39,7 +38,7 @@ export default function AddTaskScreen({ navigation, route }) {
 
   useEffect(() => {
     (async () => {
-      const stored = await loadJSON(TASKS_KEY, []);
+      const stored = await loadJSON("TASKS_V1", []);
       setTasks(stored || []);
       const tomorrow = new Date();
       tomorrow.setDate(tomorrow.getDate() + 1);
@@ -110,7 +109,7 @@ export default function AddTaskScreen({ navigation, route }) {
       console.log("Todo added:", response.data);
 
       const updated = [newTask, ...(tasks || [])];
-      await saveJSON(TASKS_KEY, updated);
+      await saveJSON("TASKS_V1", updated);
 
       if (typeof onSaveCallback === "function") onSaveCallback(newTask);
 

@@ -14,7 +14,7 @@ async function sendVerificationEmail(user) {
     expiresIn: "1d",
   });
 
-  const url = `http://10.245.98.37:5000/api/auth/verify/${token}`;
+  const url = `http://10.95.78.37:5000/api/auth/verify/${token}`;
 
   await transporter.sendMail({
     from: '"EduFocus" <no-reply@edufocus.com>',

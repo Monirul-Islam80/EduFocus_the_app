@@ -32,16 +32,19 @@ exports.createAssignment = async (req, res) => {
       where: { chatId: chatIdint, active: true },
     });
 
-    const todos = chatUsers.map((u) => ({
-      userId: u.userId,
-      assignmentId: assignment.id,
-      chatId: chatIdint,
-      title: `Assignment: ${title}`,
-      deadline: new Date(deadline),
-      status: "Pending",
-    }));
-
-    // await prisma.todo.createMany({ data: todos, createdById: req.user.id });
+    chatUsers.forEach(async (u) => {
+      await prisma.todo.create({
+        data: {
+          assignmentId: assignment.id,
+          title: `Assignment: ${title}`,
+          description: description || null,
+          priority: type || "assignment",
+          selectedTime: new Date(deadline),
+          status: "Pending",
+          createdById: u.userId,
+        },
+      });
+    });
 
     res.status(201).json(assignment);
   } catch (err) {
@@ -143,8 +146,57 @@ exports.submitAssignment = async (req, res) => {
   }
 };
 
+exports.getAllSubmissions = async (req, res) => {
+  const { id } = req.params;
+  const assignmentId = parseInt(id);
+  try {
+    const submissions = await prisma.submission.findMany({
+      where: {
+        assignmentId,
+      },
+      include: {
+        user: true,
+        comments: { include: { user: true } },
+      },
+      orderBy: { submittedAt: "desc" },
+    });
+
+    res.json(submissions);
+  } catch (err) {
+    console.error("Error fetching submissions:", err);
+    res.status(500).json({ error: "Failed to fetch submissions" });
+  }
+};
+
+exports.markSubmission = async (req, res) => {
+  const { submissionId, marks, feedback } = req.body;
+
+  try {
+    const submission = await prisma.submission.update({
+      where: { id: submissionId },
+      data: { marks, feedback, status: "Graded", updatedAt: new Date() },
+    });
+
+    await prisma.todo.updateMany({
+      where: {
+        assignmentId: submission.assignmentId,
+        userId: submission.userId,
+      },
+      data: { status: "Graded" },
+    });
+
+    res.json(submission);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to mark submission" });
+  }
+};
+
 exports.getSubmissions = async (req, res) => {
   const { assignmentId } = req.params;
+  console.log("================dfg====================");
+  console.log(req.params);
+  console.log("====================================");
   const userId = req.user.id;
 
   try {
@@ -179,7 +231,7 @@ exports.markSubmission = async (req, res) => {
     await prisma.todo.updateMany({
       where: {
         assignmentId: submission.assignmentId,
-        userId: submission.userId,
+        createdById: submission.userId,
       },
       data: { status: "Graded" },
     });

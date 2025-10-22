@@ -221,8 +221,7 @@ exports.addToGroup = async (req, res) => {
   try {
     const userInGroup = await prisma.chatUser.findUnique({
       where: {
-        chatId,
-        userId: req.user.id,
+        chatId_userId: { chatId, userId: req.user.id },
       },
     });
     if (!userInGroup || userInGroup.role !== "admin") {

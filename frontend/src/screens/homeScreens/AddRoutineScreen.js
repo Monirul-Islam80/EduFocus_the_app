@@ -17,9 +17,7 @@ import {
   setRoutines,
   updateDayRoutine as updateDayRoutineAction,
 } from "../../store/slices/routineSlice";
-import { v4 as uuidv4 } from "uuid";
 
-const ROUTINES_KEY = "routines";
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 export default function AddRoutineScreen({ navigation, route }) {
@@ -46,7 +44,7 @@ export default function AddRoutineScreen({ navigation, route }) {
   useEffect(() => {
     (async () => {
       try {
-        const saved = await loadJSON(ROUTINES_KEY, null);
+        const saved = await loadJSON("routines", null);
         if (saved && saved.id === routeRoutineId) {
           setRoutine(saved);
           console.log("====================================");
@@ -153,7 +151,7 @@ export default function AddRoutineScreen({ navigation, route }) {
     };
 
     try {
-      await saveJSON(ROUTINES_KEY, updatedRoutine);
+      await saveJSON("routines", updatedRoutine);
       setRoutine(updatedRoutine);
       dispatch(setRoutines(updatedRoutine));
     } catch (e) {
@@ -176,27 +174,6 @@ export default function AddRoutineScreen({ navigation, route }) {
     } catch (e) {
       console.warn("Redux dispatch failed (maybe slice not present):", e);
     }
-
-    (async () => {
-      try {
-        await axios.post(
-          `${backendurl}/api/user/save-routines`,
-          {
-            routine: updatedRoutine,
-          },
-          {
-            headers: {
-              // add auth header if you have user token in route or global auth
-              // Authorization: `Bearer ${user.token}`
-            },
-          }
-        );
-      } catch (err) {
-        console.warn("Backend sync failed (kept local):", err?.message || err);
-        // optionally mark routine with `needsSync: true` or queue for later
-        // For now we do nothing further (local copy remains authoritative)
-      }
-    })();
 
     setOpenModal(false);
     setTitle("");

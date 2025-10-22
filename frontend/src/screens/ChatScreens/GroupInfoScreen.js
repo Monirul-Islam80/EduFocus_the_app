@@ -14,14 +14,19 @@ import { useSelector } from "react-redux";
 import * as ImagePicker from "expo-image-picker";
 import defaultavatar from "../../../assets/default-avatar.webp";
 import defaultGroupAvatar from "../../../assets/default-group-avatar.png";
-import { Button } from "react-native-paper";
+import { Button, IconButton, Modal, Portal } from "react-native-paper";
 import { getIp } from "../../utils/ipaddress";
+import GroupMemberInput from "../../components/GroupMemberInput";
+import axios from "axios";
 
 export default function GroupInfoScreen({ navigation }) {
   const { selectedChat } = useSelector((state) => state.chat);
   const { user } = useSelector((state) => state.auth);
   const backendurl = getIp();
-
+  const [addMemberModal, setAddMemberModal] = useState(false);
+  const [groupMembers, setGroupMembers] = useState([""]);
+  const [groupRoles, setGroupRoles] = useState(["Member"]);
+  const [addingMember, setAddingMember] = useState(false);
   const [groupName, setGroupName] = useState(selectedChat.name);
   const [groupImage, setGroupImage] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -30,6 +35,17 @@ export default function GroupInfoScreen({ navigation }) {
   const isGroup = selectedChat.isGroupChat;
   const currentUser = selectedChat.users.find((u) => u.id === user.id);
   const isAdmin = currentUser?.role === "admin";
+  const addNewMemberField = () => {
+    setGroupMembers([...groupMembers, ""]);
+    setGroupRoles([...groupRoles, "Member"]);
+  };
+
+  const removeLastMemberField = () => {
+    if (groupMembers.length > 1) {
+      setGroupMembers(groupMembers.slice(0, -1));
+      setGroupRoles(groupRoles.slice(0, -1));
+    }
+  };
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -92,6 +108,99 @@ export default function GroupInfoScreen({ navigation }) {
       setUploading(false);
     }
   };
+  const handleAddMember = async () => {
+    const payload = groupMembers
+      .map((email, idx) => ({
+        email: email.trim(),
+        role: groupRoles[idx],
+      }))
+      .filter((member) => member.email);
+
+    if (!payload.length) {
+      Alert.alert("Error", "Please enter at least one valid email");
+      return;
+    }
+
+    setAddingMember(true);
+
+    try {
+      let added = 0;
+      let failed = [];
+
+      for (const member of payload) {
+        let newUserId = null;
+
+        try {
+          const response = await axios.get(
+            `${backendurl}/api/chat?search=${member.email}`,
+            {
+              headers: {
+                Authorization: `Bearer ${user.token}`,
+              },
+            }
+          );
+
+          if (response.data && response.data.length > 0) {
+            newUserId = response.data[0].id;
+          } else {
+            failed.push({
+              email: member.email,
+              reason: "User not found",
+            });
+            continue;
+          }
+
+          const res = await fetch(`${backendurl}/api/chat/group/addmember`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${user.token}`,
+            },
+            body: JSON.stringify({
+              chatId: selectedChat.id,
+              userId: newUserId,
+            }),
+          });
+
+          const data = await res.json();
+
+          if (res.ok) {
+            added++;
+          } else {
+            failed.push({
+              email: member.email,
+              reason: data.message || "Add member failed",
+            });
+          }
+        } catch (err) {
+          console.error(`Error adding ${member.email}:`, err);
+          failed.push({
+            email: member.email,
+            reason: "Network or validation error",
+          });
+        }
+      }
+
+      if (added > 0)
+        Alert.alert("Success", `${added} member(s) added successfully.`);
+      if (failed.length > 0) {
+        const failMsg = failed
+          .map((f) => `• ${f.email} (${f.reason})`)
+          .join("\n");
+        Alert.alert("Some Failed", failMsg);
+      }
+
+      setAddMemberModal(false);
+      setGroupMembers([""]);
+      setGroupRoles(["Member"]);
+    } catch (error) {
+      console.error("Error in batch add:", error);
+      Alert.alert("Error", "Something went wrong while adding members");
+    } finally {
+      setAddingMember(false);
+    }
+  };
+
   const handleKickUser = async (memberId) => {
     Alert.alert(
       "Remove Member",
@@ -165,99 +274,159 @@ export default function GroupInfoScreen({ navigation }) {
   );
 
   return (
-    <FlatList
-      ListHeaderComponent={
-        <>
-          <View style={styles.groupInfo}>
-            <View style={{ alignItems: "center" }}>
-              <TouchableOpacity
-                onPress={isAdmin && isGroup ? pickImage : null}
-                activeOpacity={isAdmin && isGroup ? 0.7 : 1}
-              >
-                <Image
-                  source={{
-                    uri:
-                      groupImage ||
-                      selectedChat.avatar ||
-                      Image.resolveAssetSource(defaultGroupAvatar).uri,
-                  }}
-                  style={styles.groupImage}
-                />
-                {editing && (
-                  <View style={styles.editOverlay}>
-                    <Ionicons name="camera" size={22} color="#fff" />
+    <View>
+      <FlatList
+        ListHeaderComponent={
+          <>
+            <View style={styles.groupInfo}>
+              <View style={{ alignItems: "center" }}>
+                <TouchableOpacity
+                  onPress={isAdmin && isGroup ? pickImage : null}
+                  activeOpacity={isAdmin && isGroup ? 0.7 : 1}
+                >
+                  <Image
+                    source={{
+                      uri:
+                        groupImage ||
+                        selectedChat.avatar ||
+                        Image.resolveAssetSource(defaultGroupAvatar).uri,
+                    }}
+                    style={styles.groupImage}
+                  />
+                  {editing && (
+                    <View style={styles.editOverlay}>
+                      <Ionicons name="camera" size={22} color="#fff" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+
+                {editing && isAdmin && isGroup ? (
+                  <TextInput
+                    value={groupName}
+                    onChangeText={setGroupName}
+                    style={styles.groupNameInput}
+                  />
+                ) : (
+                  <Text style={styles.groupName}>
+                    {isGroup
+                      ? groupName
+                      : selectedChat.users.find((u) => u.id !== user.id)?.name}
+                  </Text>
+                )}
+
+                <Text style={styles.groupDesc}>
+                  {selectedChat.users.length} members
+                </Text>
+
+                {isAdmin && isGroup && (
+                  <>
+                    {!editing ? (
+                      <TouchableOpacity
+                        style={styles.editButton}
+                        onPress={() => setEditing(true)}
+                      >
+                        <Ionicons name="pencil" size={18} color="#fff" />
+                        <Text style={{ color: "#fff", marginLeft: 6 }}>
+                          Edit
+                        </Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <Button
+                        style={{ marginTop: 10 }}
+                        loading={uploading}
+                        mode="contained"
+                        onPress={handleUpdate}
+                      >
+                        Save Changes
+                      </Button>
+                    )}
+                  </>
+                )}
+              </View>
+            </View>
+
+            {isGroup && (
+              <View>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>
+                    Members ({selectedChat.users.length})
+                  </Text>
+                  {isAdmin && (
+                    <TouchableOpacity
+                      style={styles.addMemberBtn}
+                      onPress={() => setAddMemberModal(true)}
+                    >
+                      <Ionicons name="person-add" size={20} color="#007bff" />
+                      <Text style={styles.addMemberText}>Add</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+                {addMemberModal && (
+                  <View style={{ padding: 20 }}>
+                    <Text
+                      style={{
+                        fontSize: 18,
+                        fontWeight: "bold",
+                        marginBottom: 10,
+                      }}
+                    >
+                      Add Members
+                    </Text>
+                    {groupMembers.map((email, idx) => (
+                      <GroupMemberInput
+                        key={idx}
+                        email={email}
+                        idx={idx}
+                        groupMembers={groupMembers}
+                        setGroupMembers={setGroupMembers}
+                        groupRoles={groupRoles}
+                        setGroupRoles={setGroupRoles}
+                      />
+                    ))}
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        marginBottom: 10,
+                      }}
+                    >
+                      <IconButton
+                        icon="plus-circle"
+                        size={28}
+                        onPress={addNewMemberField}
+                        iconColor="#2563EB"
+                      />
+                      <IconButton
+                        icon="minus-circle"
+                        size={28}
+                        onPress={removeLastMemberField}
+                        iconColor="#DC2626"
+                        disabled={groupMembers.length === 1}
+                      />
+                    </View>
+                    <Button
+                      onPress={handleAddMember}
+                      textColor="white"
+                      style={{
+                        backgroundColor: "green",
+                        width: "auto",
+                        alignSelf: "center",
+                      }}
+                    >
+                      Submit
+                    </Button>
                   </View>
                 )}
-              </TouchableOpacity>
-
-              {editing && isAdmin && isGroup ? (
-                <TextInput
-                  value={groupName}
-                  onChangeText={setGroupName}
-                  style={styles.groupNameInput}
-                />
-              ) : (
-                <Text style={styles.groupName}>
-                  {isGroup
-                    ? groupName
-                    : selectedChat.users.find((u) => u.id !== user.id)?.name}
-                </Text>
-              )}
-
-              <Text style={styles.groupDesc}>
-                {selectedChat.users.length} members
-              </Text>
-
-              {isAdmin && isGroup && (
-                <>
-                  {!editing ? (
-                    <TouchableOpacity
-                      style={styles.editButton}
-                      onPress={() => setEditing(true)}
-                    >
-                      <Ionicons name="pencil" size={18} color="#fff" />
-                      <Text style={{ color: "#fff", marginLeft: 6 }}>Edit</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <Button
-                      style={{ marginTop: 10 }}
-                      loading={uploading}
-                      mode="contained"
-                      onPress={handleUpdate}
-                    >
-                      Save Changes
-                    </Button>
-                  )}
-                </>
-              )}
-            </View>
-          </View>
-
-          {isGroup && (
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>
-                Members ({selectedChat.users.length})
-              </Text>
-              {isAdmin && (
-                <TouchableOpacity
-                  style={styles.addMemberBtn}
-                  onPress={() =>
-                    Alert.alert("Add Member", "Open add member modal")
-                  }
-                >
-                  <Ionicons name="person-add" size={20} color="#007bff" />
-                  <Text style={styles.addMemberText}>Add</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
-        </>
-      }
-      data={selectedChat.users}
-      keyExtractor={(item) => item.id.toString()}
-      renderItem={renderItem}
-      contentContainerStyle={{ paddingBottom: 40 }}
-    />
+              </View>
+            )}
+          </>
+        }
+        data={selectedChat.users}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderItem}
+        contentContainerStyle={{ paddingBottom: 40 }}
+      />
+    </View>
   );
 }
 

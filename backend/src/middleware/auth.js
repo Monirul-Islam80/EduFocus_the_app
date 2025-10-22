@@ -1,7 +1,6 @@
 const jwt = require("jsonwebtoken");
 const prisma = require("../config/db");
-const JWT_SECRET = process.env.JWT_SECRET || "secret";
-
+const JWT_SECRET = process.env.JWT_SECRET;
 module.exports = async function (req, res, next) {
   const auth = req.headers.authorization;
 

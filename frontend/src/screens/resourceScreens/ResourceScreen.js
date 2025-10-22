@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   StyleSheet,
+  RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -13,17 +14,13 @@ import { useSelector } from "react-redux";
 import axios from "axios";
 import { FAB, TextInput } from "react-native-paper";
 
-const actions = [
-  { id: "1", name: "Upload", icon: "cloud-upload-outline" },
-  { id: "2", name: "Convert", icon: "repeat-outline" },
-];
-
 const filters = ["All", "PDF", "Video", "Note", "Image"];
 
 export default function ResourceScreen({ navigation }) {
   const backendurl = getIp();
   const { user } = useSelector((state) => state.auth);
   const [data, setData] = useState({ recent: [], folders: [], allFiles: [] });
+
   function buildFolderTree(folders, allFiles) {
     const root = { name: "", subfolders: [], allFiles: [] };
 
@@ -35,7 +32,6 @@ export default function ResourceScreen({ navigation }) {
       }
       return folder;
     }
-
     folders.forEach(({ name }) => {
       const parts = name.split("/");
       let current = root;
@@ -100,36 +96,47 @@ export default function ResourceScreen({ navigation }) {
   const [activeFilter, setActiveFilter] = useState("All");
 
   const openFolder = (folder) => {
-    console.log("====================================");
-    console.log(folder);
-    console.log("====================================");
     navigation.navigate("FolderContents", {
       folder,
       initialFilter: activeFilter,
     });
   };
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    loadResources();
+    setRefreshing(false);
+  };
 
   const { recent, folders, allFiles } = data;
   const [fabOpen, setFabOpen] = useState(false);
   const [filtered, setFiltered] = useState("");
-  const [searchQuery, setSearchQuery] = useState(false);
+  const [searchClicked, setsearchClicked] = useState(false);
   return (
     <View style={{ flex: 1, position: "relative" }}>
-      <ScrollView style={styles.container}>
+      <ScrollView
+        style={styles.container}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#2196F3"]}
+          />
+        }
+      >
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Course Materials</Text>
           <View style={styles.headerIcons}>
             <TouchableOpacity
               onPress={() => {
-                setSearchQuery(!searchQuery);
+                setsearchClicked(!searchClicked);
               }}
             >
               <Ionicons name="search-outline" size={22} style={styles.icon} />
             </TouchableOpacity>
-            {/* <Ionicons name="ellipsis-vertical" size={22} /> */}
           </View>
         </View>
-        {searchQuery && (
+        {searchClicked && (
           <View style={{ position: "relative" }}>
             <TextInput
               placeholder="Search files..."
@@ -146,7 +153,7 @@ export default function ResourceScreen({ navigation }) {
             <TouchableOpacity
               onPress={() => {
                 setFiltered("");
-                setSearchQuery(false);
+                setsearchClicked(false);
               }}
               style={{ position: "absolute", right: 10, top: 12 }}
             >
@@ -159,7 +166,10 @@ export default function ResourceScreen({ navigation }) {
             {filters.map((f, idx) => (
               <TouchableOpacity
                 key={idx}
-                style={[styles.filterBtn, idx === 0 && styles.filterBtnActive]}
+                style={[
+                  styles.filterBtn,
+                  activeFilter === f ? styles.filterBtnActive : "",
+                ]}
                 onPress={() => {
                   setActiveFilter(f);
                   setFiltered(f === "All" ? "" : f.toLowerCase());
@@ -183,7 +193,16 @@ export default function ResourceScreen({ navigation }) {
               f.title.toLowerCase().includes(filtered.toLowerCase())
             )
             .map((f, idx) => (
-              <View key={idx} style={styles.fileCard}>
+              <TouchableOpacity
+                key={idx}
+                style={styles.fileCard}
+                onPress={() => {
+                  navigation.navigate(
+                    f.type.startsWith("image") ? "ImageViewer" : "PdfViewer",
+                    { uri: f.url }
+                  );
+                }}
+              >
                 <Ionicons
                   name={
                     f.title.endsWith(".pdf")
@@ -199,14 +218,22 @@ export default function ResourceScreen({ navigation }) {
                     {f.type} • {f.size} {f.size && "•"} {f.date}
                   </Text>
                 </View>
-                <Ionicons name="ellipsis-vertical" size={18} color="gray" />
-              </View>
+              </TouchableOpacity>
             ))}
         {!filtered && (
           <View>
             <Text style={styles.sectionTitle}>Recent</Text>
             {recent.map((f, idx) => (
-              <View key={idx} style={styles.fileCard}>
+              <TouchableOpacity
+                key={idx}
+                style={styles.fileCard}
+                onPress={() => {
+                  navigation.navigate(
+                    f.type.startsWith("image") ? "ImageViewer" : "PdfViewer",
+                    { uri: f.url }
+                  );
+                }}
+              >
                 <Ionicons
                   name={
                     f.title.endsWith(".pdf")
@@ -222,8 +249,7 @@ export default function ResourceScreen({ navigation }) {
                     {f.type} • {f.size} {f.size && "•"} {f.date}
                   </Text>
                 </View>
-                <Ionicons name="ellipsis-vertical" size={18} color="gray" />
-              </View>
+              </TouchableOpacity>
             ))}
 
             <Text style={styles.sectionTitle}>Folders</Text>
@@ -245,7 +271,16 @@ export default function ResourceScreen({ navigation }) {
 
             <Text style={styles.sectionTitle}>All Materials</Text>
             {allFiles.map((f, idx) => (
-              <View key={idx} style={styles.fileCard}>
+              <TouchableOpacity
+                key={idx}
+                style={styles.fileCard}
+                onPress={() => {
+                  navigation.navigate(
+                    f.type.startsWith("image") ? "ImageViewer" : "PdfViewer",
+                    { uri: f.url }
+                  );
+                }}
+              >
                 <Ionicons
                   name={
                     f.title.endsWith(".pdf")
@@ -261,8 +296,7 @@ export default function ResourceScreen({ navigation }) {
                     {f.type} • {f.size} {f.size && "•"} {f.date}
                   </Text>
                 </View>
-                <Ionicons name="ellipsis-vertical" size={18} color="gray" />
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
         )}
@@ -329,21 +363,20 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   filterBtn: {
-    backgroundColor: "#f0f0f0",
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
     marginRight: 10,
   },
   filterBtnActive: {
-    backgroundColor: "#007bff",
+    backgroundColor: "#de26ffff",
   },
   filterText: {
     fontSize: 13,
     color: "gray",
   },
   filterTextActive: {
-    color: "#fff",
+    color: "#000000ff",
     fontWeight: "bold",
   },
   sectionTitle: {

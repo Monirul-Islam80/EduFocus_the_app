@@ -11,6 +11,7 @@ const {
   allowResubmission,
   deleteAssignment,
   searchAssignments,
+  getAllSubmissions,
 } = require("../controllers/assignmentController.js");
 
 const router = express.Router();
@@ -22,6 +23,7 @@ router.post("/create", createAssignment);
 router.post("/submit", submitAssignment);
 
 router.get("/:id/submissions", getSubmissions);
+router.get("/:id/all/submissions", getAllSubmissions);
 
 router.put("/mark", markSubmission);
 

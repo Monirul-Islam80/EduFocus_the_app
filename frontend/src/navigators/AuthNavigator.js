@@ -23,6 +23,7 @@ const AuthNavigator = () => {
     (async () => {
       try {
         const storedRoutines = await loadJSON("routines", null);
+
         console.log("====================================");
         console.log(JSON.stringify(storedRoutines, null, 2));
 

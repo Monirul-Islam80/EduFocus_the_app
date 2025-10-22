@@ -1,9 +1,8 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
   TextInput,
-  Button,
   StyleSheet,
   Alert,
   Image,
@@ -14,7 +13,6 @@ import {
 } from "react-native";
 import { useDispatch } from "react-redux";
 import { setUser } from "../../store/slices/authSlice";
-import logo from "../../../assets/edufocusicon.png";
 import default_avatar from "../../../assets/default-avatar.webp";
 import * as ImagePicker from "expo-image-picker";
 import { getIp } from "../../utils/ipaddress";
@@ -29,12 +27,12 @@ const SignUpScreen = ({ navigation }) => {
   const [cPassword, setcPassword] = useState("");
   const [avatar, setAvatar] = useState("");
   const [isloading, setIsLoading] = useState(false);
+
   const pickImage = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images", "videos"],
       allowsEditing: true,
       aspect: [4, 3],
-      quality: 1,
     });
 
     console.log(result);
@@ -62,7 +60,7 @@ const SignUpScreen = ({ navigation }) => {
     }
   };
   const handleSignUp = async () => {
-    console.log("Sign Up button pressed\n");
+    setIsLoading(true);
     if (!email || !password || !name || !cPassword) {
       Alert.alert("Error", "Please fill in all fields");
       setIsLoading(false);
@@ -102,6 +100,7 @@ const SignUpScreen = ({ navigation }) => {
         }),
       });
       console.log(response);
+
       console.log("====================================");
       console.log(response.status);
       console.log("====================================");
@@ -151,7 +150,6 @@ const SignUpScreen = ({ navigation }) => {
     const filename = avatar.split("/").pop();
     const match = /\.(\w+)$/.exec(filename);
     const type = match ? `image/${match[1]}` : `image`;
-
     formData.append("file", { uri: avatar, name: filename, type });
     formData.append("upload_preset", "edufocus_img");
     console.log("====================================");
@@ -242,6 +240,7 @@ const SignUpScreen = ({ navigation }) => {
                 <TouchableOpacity
                   style={styles.signupBtn}
                   onPress={handleSignUp}
+                  disabled={isloading}
                 >
                   <Text style={styles.signupText}>Sign Up</Text>
                 </TouchableOpacity>

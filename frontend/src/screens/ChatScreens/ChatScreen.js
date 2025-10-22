@@ -86,20 +86,20 @@ export default function ChatScreen({ navigation }) {
   const handleCommandTemplate = (type) => {
     switch (type) {
       case "#todo":
-        setUserInput("#todo#<title>#<description>#<priority>#<time>");
+        setUserInput("#todo#title#description#priority#time");
         break;
 
       case "#resource":
-        setUserInput("#resource#<folder/subfolder>#<description>");
+        setUserInput("#resource#folder/subfolder#description");
         break;
 
       case "#homework":
-        setUserInput("#todo#homework#<topic>#<priority>#<deadline>");
+        setUserInput("#todo#homework#topic#priority#deadline");
         break;
 
       case "#schedule":
         setUserInput(
-          "#schedule#<class name>#<cancel/confirm>#<today/tomorrow>"
+          "#schedule#class name#cancel/confirm#today/tomorrow/dateAndTime"
         );
         break;
 
@@ -153,14 +153,6 @@ export default function ChatScreen({ navigation }) {
   async function sendFile() {
     if (!selectedFile) return;
 
-    // const data = new FormData();
-    // data.append("file", {
-    //   uri: selectedFile.uri,
-    //   name: selectedFile.name,
-    //   type: selectedFile.mimeType,
-    // });
-    // data.append("chatId", selectedChat.id);
-
     const formData = new FormData();
     formData.append("file", {
       uri: selectedFile.uri,
@@ -168,8 +160,6 @@ export default function ChatScreen({ navigation }) {
       name: selectedFile.name,
     });
     formData.append("upload_preset", "edufocus_img");
-
-    // Use the raw endpoint for non-images
 
     const res = await fetch(
       "https://api.cloudinary.com/v1_1/soumiks/auto/upload",

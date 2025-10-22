@@ -29,7 +29,11 @@ const TaskFilter = ({
           visible={calvisible}
           onDismiss={() => setcalVisible(false)}
           anchor={
-            <Button icon={calIcon} onPress={() => setcalVisible(true)}>
+            <Button
+              icon={calIcon}
+              textColor="black"
+              onPress={() => setcalVisible(true)}
+            >
               {calFilter}
             </Button>
           }
@@ -73,6 +77,7 @@ const TaskFilter = ({
               icon="filter-variant"
               contentStyle={{ flexDirection: "row-reverse" }}
               onPress={() => setVisible(true)}
+              textColor="black"
             >
               {filter}
             </Button>

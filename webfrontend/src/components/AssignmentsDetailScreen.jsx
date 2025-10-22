@@ -7,6 +7,10 @@ import Spinner from "./ui/Spinner";
 
 const AssignmentDetailScreen = () => {
   const { chatId, assignmentId } = useParams();
+
+  console.log("====================================");
+  console.log(chatId, useParams());
+  console.log("====================================");
   const navigate = useNavigate();
   const { state } = useAppContext();
   const [assignment, setAssignment] = useState(null);
@@ -26,7 +30,7 @@ const AssignmentDetailScreen = () => {
           fetch(`${API_URL}/api/assignment/details/${assignmentId}`, {
             headers: { Authorization: `Bearer ${state.user.token}` },
           }),
-          fetch(`${API_URL}/api/assignment/${assignmentId}/submissions`, {
+          fetch(`${API_URL}/api/assignment/${assignmentId}/all/submissions`, {
             headers: { Authorization: `Bearer ${state.user.token}` },
           }),
         ]);
@@ -151,7 +155,7 @@ const AssignmentDetailScreen = () => {
                 }`}
               >
                 <img
-                  src={sub.user.avatar || DEFAULT_AVATAR_URL}
+                  src={sub.user?.avatar || DEFAULT_AVATAR_URL}
                   alt={sub.user.name}
                   className="w-10 h-10 rounded-full mr-3"
                 />

@@ -10,7 +10,6 @@ import { useAppContext } from "./hooks/useAppContext";
 import AssignmentListScreen from "./components/AssignmentListScreen";
 import AssignmentDetailScreen from "./components/AssignmentsDetailScreen";
 import ProfileScreen from "./components/ProfileScreen";
-AssignmentDetailScreen;
 const App = () => {
   const {
     state: { user },
