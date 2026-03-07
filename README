@@ -28,10 +28,10 @@ EduFocus is a comprehensive academic productivity platform designed to bridge th
 | :--------------------------------------: | :--------------------------: |
 | ![Materials](./screenshots/storage.jpeg) | ![AI](./screenshots/ai.jpeg) |
 
-|             Chat System              |                 Assignment System                  |
-| :----------------------------------: | :------------------------------------------------: |
-| ![Chat](./screenshots/chatlist.jpeg) | ![Assignments](./screenshots/submitassignmet.jpeg) |
-|   ![Chat](./screenshots/chat.jpeg)   |
+|               Chat System                |                 Assignment System                  |
+| :--------------------------------------: | :------------------------------------------------: |
+|   ![Chat](./screenshots/chatlist.jpeg)   | ![Assignments](./screenshots/submitassignmet.jpeg) |
+| ![Chat Details](./screenshots/chat.jpeg) |                                                    |
 
 ---
 
@@ -52,7 +52,7 @@ EduFocus is a comprehensive academic productivity platform designed to bridge th
 
 - **Digital Library:** Organized sections for PDFs, notes, and documents.
 - **Built-in Viewer:** Read materials directly within the app.
-- **Image-to-PDF:** Convert photos of handwritten notes into high-quality PDFs (Scanner feature).
+- **Image-to-PDF:** Convert photos of handwritten notes into high-quality PDFs.
 - **Smart Sync:** Automatically save materials shared via group chats.
 
 ### 🤖 AI Study Assistant
@@ -60,12 +60,6 @@ EduFocus is a comprehensive academic productivity platform designed to bridge th
 - **Summarization:** Instant summaries of complex course content.
 - **Q&A:** Get answers to specific questions based on your study materials.
 - **Guidance:** AI-driven study plans and academic advice.
-
-### 💬 Chat & Assignment System
-
-- **Course Groups:** Structured communication for peer-to-peer learning.
-- **Assignment Workflow:** Teachers post deadlines; students submit and track status directly.
-- **Threaded Discussions:** Comment-style discussions to keep topics organized.
 
 ---
 
@@ -89,17 +83,24 @@ EduFocus is a comprehensive academic productivity platform designed to bridge th
 
 ```text
 edufocus/
-├── frontend/     # React Native (Student App)
-├── backend/        # Node.js & Prisma (API)
+├── frontend/      # React Native (Student App)
+├── backend/       # Node.js & Prisma (API)
 ├── webfronted/    # React.js (Instructor Portal)
-└── screenshots/    # Application images
-🚀 Installation & Setup
-1. Clone the Repository
-Bash
+└── screenshots/   # Application images
+```
+
+## 🚀 Installation & Setup
+
+### 1. Clone the Repository
+
+```Bash
 git clone [https://github.com/Monirul-Islam80/EduFocus_the_app.git](https://github.com/Monirul-Islam80/EduFocus_the_app.git)
-cd edufocus
-2. Backend Setup
-Bash
+cd EduFocus_the_app
+```
+
+### 2. Backend Setup
+
+```Bash
 cd backend
 npm install
 Create a .env file in the /backend folder:
@@ -109,19 +110,30 @@ DATABASE_URL="postgresql://username:password@localhost:5432/edufocus"
 JWT_SECRET="your_secret_key"
 Initialize Database:
 
-Bash
 npx prisma migrate dev
 npm run dev
-3. Mobile App Setup
-Bash
+```
+
+### 3. Mobile App Setup
+
+```Bash
 cd ../frontend
 npm install
 npx expo start
-4. Teacher Web Portal Setup
-Bash
+```
+
+### 4. Teacher Web Portal Setup
+
+```Bash
 cd ../webfrontend
 npm install
 npm run dev
-👨‍💻 Author
-Md. Monirul Islam
 ```
+
+---
+
+👨‍💻 Author
+Md. Monirul Islam Soumik
+Computer Science & Engineering | Leading University
+
+---
