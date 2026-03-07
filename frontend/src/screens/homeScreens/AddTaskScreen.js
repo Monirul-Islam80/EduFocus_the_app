@@ -110,7 +110,6 @@ export default function AddTaskScreen({ navigation, route }) {
 
       const updated = [newTask, ...(tasks || [])];
       await saveJSON("TASKS_V1", updated);
-
       if (typeof onSaveCallback === "function") onSaveCallback(newTask);
 
       navigation.navigate("Tasks", { refresh: true });
